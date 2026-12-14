@@ -1,7 +1,0 @@
--Wall
--Wextra
--g
--fPIC
--Iinclude
--Ibuild/include
--std=c99

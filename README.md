@@ -64,6 +64,7 @@ make
 
 ### Development
 
+- `make dev` - Generate `compile_flags.txt` for `clangd`.
 - `make release` - Build release binary (same as make).
 - `make debug` - Build binary with debug symbols.
 - `make clean` - Remove build files.
