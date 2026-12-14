@@ -151,14 +151,16 @@ char *nanorl(const nrl_config *config, nrl_error *error) {
 
 	// EOF condition
 	if (read_buf.eof && line.buffer.count == 0) {
+		// Interrupt has priority over EOF
+		if (errno == EINTR) {
+			safe_assign(error, NRL_ERROR_INTERRUPT);
+		} else {
+			safe_assign(error, NRL_ERROR_EOF);
+		}
+
 		vec_deinit(&line.buffer);
-		safe_assign(error, NRL_ERROR_EOF);
 		return NULL;
 	}
-
-	// Terminate string
-	uchar null_char = 0;
-	vec_push(&line.buffer, &null_char);
 
 	// Interrupt condition
 	if (errno == EINTR) {
@@ -166,6 +168,10 @@ char *nanorl(const nrl_config *config, nrl_error *error) {
 	} else {
 		safe_assign(error, NRL_ERROR_OK);
 	}
+
+	// Terminate string
+	uchar null_char = 0;
+	vec_push(&line.buffer, &null_char);
 
 	// Extract data as an regular string
 	uchar *uc_data = vec_collect(&line.buffer);

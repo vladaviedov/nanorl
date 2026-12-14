@@ -45,7 +45,7 @@ typedef enum {
  * No errors detected; data returned.
  *
  * @var nrl_error::NRL_ERROR_INTERRUPT
- * Interrupted by signal; data returned.
+ * Interrupted by signal; data maybe returned.
  *
  * @var nrl_error::NRL_ERROR_SYSTEM
  * System error occured, check errno; data not returned.
