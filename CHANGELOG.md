@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.3
+
+**Bug fixes**:
+
+- Empty buffer no longer overwrites interrupt condition
+- Most common terminfo path is processed first
+
 ## 2.0.2
 
 - *meta*: Write a proper `make install` task
