@@ -40,6 +40,10 @@
  */
 static const char *sysdb_path[] = {
 
+#if TERMINFO_COMMON == 1
+	"/usr/share/terminfo/",
+#endif // TERMINFO_COMMON
+
 #if TERMINFO_DEBIAN == 1
 	"/etc/terminfo",
 	"/lib/terminfo",
@@ -52,10 +56,6 @@ static const char *sysdb_path[] = {
 #if TERMINFO_NETBSD == 1
 	"/usr/share/misc/terminfo",
 #endif // TERMINFO_NETBSD
-
-#if TERMINFO_COMMON == 1
-	"/usr/share/terminfo/",
-#endif // TERMINFO_COMMON
 
 	NULL,
 };
