@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.4
+
+**Bug fixes**:
+
+- Fix *c-utils* breaking during dynamic linking
+- Remove mention of a different project in man page
+
 ## 2.0.3
 
 **Bug fixes**:
