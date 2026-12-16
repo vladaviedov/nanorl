@@ -6,8 +6,6 @@ nanorl \- POSIX line editing library
 \fB#include <nanorl/nanorl.h>\fP
 .fi
 .SH DESCRIPTION
-\fBvirsh-ss\fP is a wrapper for the \fBvirsh send-key\fP command which allows
-sending ASCII strings, rather than symbolic character names.
 \fBnanorl\fP (nano readline) is a small line editing library. Unlike
 \fIreadline\fP (GPL) or \fIlibedit\fP (BSD), nanorl does not (internally)
 provide history, completions or editor-specific options.
