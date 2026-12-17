@@ -384,15 +384,18 @@ static bool query_cursor(pos_2d *buf) {
 	char res_buf[CPR_RES_BUF_SIZE];
 	uint32_t res_size = 0;
 	do {
-		ssize_t read_size = nrl_io_raw_read(res_buf + res_size,
-											CPR_RES_BUF_SIZE, CPR_TIMEOUT);
-		if (read_size < 0) {
+		if (res_size >= CPR_RES_BUF_SIZE - 1) {
 			return false;
 		}
 
-		res_size += read_size;
+		ssize_t read_size = nrl_io_raw_read(res_buf + res_size,
+											CPR_RES_BUF_SIZE - 1, CPR_TIMEOUT);
+		if (read_size <= 0) {
+			return false;
+		}
+
+		res_size += (uint32_t)read_size;
 	} while (res_buf[res_size - 1] != last_char);
-	assert(res_size != CPR_RES_BUF_SIZE);
 	res_buf[res_size] = '\0';
 
 	// Parse CPR response
