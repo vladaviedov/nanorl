@@ -297,7 +297,11 @@ static bool query_size(pos_2d *buf) {
 	if (ioctl(echo_fd, TIOCGWINSZ, &size) == 0) {
 		buf->row = size.ws_row;
 		buf->col = size.ws_col;
-		return true;
+
+		// Not guaranteed to return any dimensions
+		if (buf->row != 0 && buf->col != 0) {
+			return true;
+		}
 	}
 #elif defined(TIOCGSIZE)
 	// Old API
@@ -306,7 +310,11 @@ static bool query_size(pos_2d *buf) {
 	if (ioctl(config->echo_file, TIOCGSIZE, &size) == 0) {
 		*rows = size.ts_row;
 		*cols = size.ts_col;
-		return true;
+
+		// Not guaranteed to return any dimensions
+		if (buf->row != 0 && buf->col != 0) {
+			return true;
+		}
 	}
 #endif
 
