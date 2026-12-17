@@ -18,6 +18,7 @@
 
 #include <c-utils/uchar.h>
 #include <c-utils/ucwidth.h>
+#include <c-utils/ustring.h>
 
 #include "format.h"
 #include "io.h"
@@ -134,8 +135,16 @@ void nrl_render_sync_cursors(line_data *line) {
 static void redraw_normal(line_data *line) {
 	if (!term_smart) {
 		// On dumb terminals, only echo the unprinted chars
-		char *data = utf8_encode(line->buffer.data + line->render_cursor);
+		// Compute amount to advance
+		const uchar *data_buf = line->buffer.data;
+		const uchar *new_uchars = data_buf + line->render_cursor;
+		line->render_cursor += ustrlen(new_uchars);
+
+		// Print UTF-8
+		char *data = utf8_encode(new_uchars);
 		nrl_io_write(data, strlen(data));
+		free(data);
+
 		return;
 	}
 
@@ -176,8 +185,11 @@ static void redraw_normal(line_data *line) {
 static void redraw_obscured(line_data *line) {
 	if (!term_smart) {
 		// On dumb terminals, just add the new characters
-		for (uint32_t i = 0; i < line->buffer.count - 1 - line->render_cursor;
-			 i++) {
+		const uchar *data_buf = line->buffer.data;
+		uint32_t new_len = ustrlen(data_buf + line->render_cursor);
+		line->render_cursor += new_len;
+
+		for (uint32_t i = 0; i < new_len; i++) {
 			nrl_io_write("*", 1);
 		}
 		return;
