@@ -319,7 +319,8 @@ static bool init(const nrl_config *config) {
 	// over the control of the terminal fully to the renderer. Other parts of
 	// the code MUST NOT directly write to to echo file from this point onwards
 	// until deinit.
-	return nrl_render_init(config->echo_mode, config->echo_file);
+	nrl_render_init(config->echo_mode, config->echo_file);
+	return true;
 }
 
 /**

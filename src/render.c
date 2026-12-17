@@ -12,6 +12,7 @@
 #include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
@@ -60,7 +61,7 @@ static bool query_cursor(pos_2d *buf);
 static bool move_cursor_2d(pos_2d location);
 static void handle_scroll(void);
 
-bool nrl_render_init(nrl_echo_mode mode, int echo_file) {
+void nrl_render_init(nrl_echo_mode mode, int echo_file) {
 	echo_mode = mode;
 	last_rendered_width = 0;
 	term_smart = nrl_term_is_smart();
@@ -69,11 +70,10 @@ bool nrl_render_init(nrl_echo_mode mode, int echo_file) {
 	// Figure out start cursor position & terminal size
 	if (term_smart && echo_mode != NRL_ECHO_OFF) {
 		if (!query_cursor(&cursor_pos) || !query_size(&term_size)) {
-			return false;
+			fprintf(stderr, "[nanorl] warning: terminal did not respond to "
+							"CPR. downgrading to dumb...\n");
 		}
 	}
-
-	return true;
 }
 
 void nrl_render_notify_resize(void) {
