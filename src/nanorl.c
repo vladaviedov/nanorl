@@ -255,6 +255,8 @@ static bool init(const nrl_config *config) {
 
 		struct termios new_attrs = old_attrs;
 		new_attrs.c_lflag &= ~(ICANON | ECHO);
+		new_attrs.c_cc[VMIN] = 1;
+		new_attrs.c_cc[VTIME] = 0;
 		if (tcsetattr(config->read_file, TCSAFLUSH, &new_attrs) < 0) {
 			return false;
 		}
