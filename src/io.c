@@ -113,7 +113,6 @@ ssize_t nrl_io_raw_read(char *buffer, uint32_t buf_size, uint32_t timeout_ms) {
 	};
 
 	int32_t res = select(read_file + 1, &rd, NULL, NULL, &timeout);
-	res = 0;
 
 	// Error
 	if (res < 0) {
