@@ -27,6 +27,7 @@
 #include "terminfo.h"
 
 #define CPR_RES_BUF_SIZE 512
+#define CPR_TIMEOUT 300
 
 typedef struct {
 	uint32_t row;
@@ -383,8 +384,8 @@ static bool query_cursor(pos_2d *buf) {
 	char res_buf[CPR_RES_BUF_SIZE];
 	uint32_t res_size = 0;
 	do {
-		ssize_t read_size
-			= nrl_io_raw_read(res_buf + res_size, CPR_RES_BUF_SIZE);
+		ssize_t read_size = nrl_io_raw_read(res_buf + res_size,
+											CPR_RES_BUF_SIZE, CPR_TIMEOUT);
 		if (read_size < 0) {
 			return false;
 		}
