@@ -202,7 +202,7 @@ static char next_char(void) {
 	// End of buffer reached, but DFA parse is in progress
 	// Assume that the sequence size is negligible relative to the buffer size
 	if (rd_used + rd_pending == rd_count) {
-		memmove(rd_buf, rd_buf + rd_count, rd_pending);
+		memmove(rd_buf, rd_buf + rd_used, rd_pending);
 
 		rd_count = rd_pending;
 		rd_used = 0;
