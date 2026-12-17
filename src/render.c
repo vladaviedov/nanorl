@@ -320,9 +320,9 @@ static bool query_size(pos_2d *buf) {
 	// Old API
 	struct ttysize size;
 
-	if (ioctl(config->echo_file, TIOCGSIZE, &size) == 0) {
-		*rows = size.ts_row;
-		*cols = size.ts_col;
+	if (ioctl(echo_fd, TIOCGSIZE, &size) == 0) {
+		buf->row = size.ts_row;
+		buf->col = size.ts_col;
 
 		// Not guaranteed to return any dimensions
 		if (buf->row != 0 && buf->col != 0) {
