@@ -44,15 +44,25 @@ typedef nrl_escape terminfo_custom;
  * Internal identifiers for terminfo output sequences.
  */
 typedef enum {
+	TIO_CARRIAGE_RETURN,
+	TIO_CURSOR_DOWN,
+	TIO_CURSOR_LEFT,
+	TIO_CURSOR_RIGHT,
+	TIO_CURSOR_UP,
 	TIO_KEYPAD_LOCAL,
 	TIO_KEYPAD_XMIT,
+	TIO_PARM_DOWN_CURSOR,
+	TIO_PARM_LEFT_CURSOR,
+	TIO_PARM_RIGHT_CURSOR,
+	TIO_PARM_UP_CURSOR,
+	TIO_SCROLL_FORWARD,
 } terminfo_output;
 
 /**
  * @def TIO_COUNT
  * Total entries in @ref terminfo_output.
  */
-#define TIO_COUNT 2
+#define TIO_COUNT 12
 
 /**
  * @enum terminfo_special
@@ -69,6 +79,37 @@ typedef enum {
  * Total entries in @ref terminfo_special.
  */
 #define TIS_COUNT 3
+
+/**
+ * @enum terminfo_smart_level
+ * Measures a terminal's "smartness"
+ *
+ * @var terminfo_smart_level::TISL_APPEND_ONLY
+ * No capabilities at all; destination is append only.
+ *
+ * @var terminfo_smart_level::TISL_DUMB
+ * Carriage return & scroll only.
+ *
+ * @var terminfo_smart_level::TISL_STEP
+ * Omnidirectional stepping implemented.
+ *
+ * @var terminfo_smart_level::TISL_PARAMETRIC
+ * Omnidirectional parametric stepping implemented.
+ *
+ * @var terminfo_smart_level::TISL_CURSOR
+ * Absolute cursor positioning implemented.
+ *
+ * @var terminfo_smart_level::TISL_FULL
+ * Union of TISL_PARAMETRIC and TISL_CURSOR.
+ */
+typedef enum {
+	TISL_APPEND_ONLY,
+	TISL_DUMB,
+	TISL_STEP,
+	TISL_PARAMETRIC,
+	TISL_CURSOR,
+	TISL_FULL,
+} terminfo_smart_level;
 
 /**
  * @brief Find and load terminfo data for the user's terminal.
@@ -115,9 +156,8 @@ const char *nrl_lookup_output(terminfo_output id);
 const char *nrl_lookup_special(terminfo_special id);
 
 /**
- * @brief Check if the terminal should be treated as "smart" or "dumb"
+ * @brief Measure terminal "smartness".
  *
- * @return true - Enough capabilities enabled for cursor movement.\n
- *         false - Should be treated as "dumb".
+ * @return Terminal "smartness" level (see @ref terminfo_smart_level).
  */
-bool nrl_term_is_smart(void);
+terminfo_smart_level nrl_term_smartness(void);

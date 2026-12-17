@@ -117,8 +117,18 @@ static const uint32_t custom_seq_indices[] = {
  * @note Reference: ncurses source 'include/Caps' or generated 'term.h'
  */
 static const uint32_t output_seq_indices[] = {
-	88u, // keypad_local
-	89u, // keypad_xmit
+	2u,   // carriage_return
+	11u,  // cursor_down
+	14u,  // cursor_left
+	17u,  // cursor_right
+	19u,  // cursor_up
+	88u,  // keypad_local
+	89u,  // keypad_xmit
+	107u, // parm_down_cursor
+	111u, // parm_left_cursor
+	112u, // parm_right_cursor
+	114u, // parm_up_cursor
+	129u, // scroll_forward
 };
 
 /**
@@ -215,6 +225,46 @@ const char *nrl_lookup_special(terminfo_special id) {
 bool nrl_term_is_smart(void) {
 	return specials[TIS_CURSOR_ADDRESS] && specials[TIS_USER6]
 		   && specials[TIS_USER7];
+}
+
+terminfo_smart_level nrl_term_smartness(void) {
+	// Check most complex capabilities first
+	bool parametric = outputs[TIO_PARM_LEFT_CURSOR] != NULL
+					  && outputs[TIO_PARM_RIGHT_CURSOR] != NULL
+					  && outputs[TIO_PARM_UP_CURSOR] != NULL
+					  && outputs[TIO_PARM_DOWN_CURSOR] != NULL;
+	bool cursor = specials[TIS_CURSOR_ADDRESS] != NULL
+				  && specials[TIS_USER6] != NULL && specials[TIS_USER7] != NULL;
+
+	if (parametric && cursor) {
+		return TISL_FULL;
+	}
+	if (parametric) {
+		return TISL_PARAMETRIC;
+	}
+	if (cursor) {
+		return TISL_CURSOR;
+	}
+
+	// Now check single-step
+	bool step
+		= outputs[TIO_CURSOR_LEFT] != NULL && outputs[TIO_CURSOR_RIGHT] != NULL
+		  && outputs[TIO_CURSOR_UP] != NULL && outputs[TIO_CURSOR_DOWN] != NULL;
+
+	if (step) {
+		return TISL_STEP;
+	}
+
+	// Last resort - check if we at least have CR and IND
+	bool dumb = outputs[TIO_CARRIAGE_RETURN] != NULL
+				&& outputs[TIO_SCROLL_FORWARD] != NULL;
+
+	if (dumb) {
+		return TISL_DUMB;
+	}
+
+	// True append-only destination
+	return TISL_APPEND_ONLY;
 }
 
 /** Static */
