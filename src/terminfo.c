@@ -405,11 +405,15 @@ static void lookup_strings(const int16_t *strings,
 		}
 		const char *sequence = strings_table + offset;
 
-		if (strlen(sequence) == 0) {
+		// Check if it empty or goes out-of-bounds
+		uint32_t remaining_len = strings_table_len - (uint32_t)offset;
+		uint32_t sequence_len = strnlen(sequence, remaining_len);
+		if (sequence_len == 0 || sequence_len == remaining_len) {
 			buf[i] = NULL;
-		} else {
-			buf[i] = strdup(sequence);
+			continue;
 		}
+
+		buf[i] = strdup(sequence);
 	}
 }
 
