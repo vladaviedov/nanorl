@@ -144,7 +144,9 @@ static FILE *find_entry(const char *term);
 static FILE *try_open(const char *db_path, const char *term);
 static bool parse(FILE *terminfo);
 static void lookup_strings(const int16_t *strings,
+						   uint32_t strings_len,
 						   const char *strings_table,
+						   uint32_t strings_table_len,
 						   const uint32_t *indices,
 						   uint32_t length,
 						   char **buf);
@@ -186,6 +188,7 @@ bool nrl_load_terminfo(void) {
 	}
 
 	load_result = parse(terminfo);
+	fclose(terminfo);
 #if DEBUG == 1
 	dump_tables(env_term);
 #endif // DEBUG
@@ -305,7 +308,11 @@ static bool parse(FILE *terminfo) {
 	// Parse header
 	// Reference: 'man term'
 	uint16_t header[6];
-	fread(header, sizeof(uint16_t), 6, terminfo);
+	if (fread(header, sizeof(uint16_t), 6, terminfo) != 6) {
+		fprintf(stderr, "[nanorl] error: corrupted terminfo entry\n");
+		fprintf(stderr, "[nanorl] warning: continuning in dumb mode\n");
+		return false;
+	}
 
 	uint32_t number_size;
 	switch (header[0]) {
@@ -328,30 +335,38 @@ static bool parse(FILE *terminfo) {
 
 	// Load strings section
 	if (fseek(terminfo, string_start, SEEK_CUR) < 0) {
+		fprintf(stderr, "[nanorl] error: corrupted terminfo entry\n");
+		fprintf(stderr, "[nanorl] warning: continuning in dumb mode\n");
 		return false;
 	}
-	int16_t strings[header[4]];
+	uint32_t strings_len = header[4];
+	int16_t strings[strings_len];
 	if (fread(strings, sizeof(int16_t), header[4], terminfo) != header[4]) {
+		fprintf(stderr, "[nanorl] error: corrupted terminfo entry\n");
+		fprintf(stderr, "[nanorl] warning: continuning in dumb mode\n");
 		return false;
 	}
 
 	// Load strings table
-	char strings_table[header[5]];
+	uint32_t strings_table_len = header[5];
+	char strings_table[strings_table_len];
 	if (fread(strings_table, sizeof(char), header[5], terminfo) != header[5]) {
+		fprintf(stderr, "[nanorl] error: corrupted terminfo entry\n");
+		fprintf(stderr, "[nanorl] warning: continuning in dumb mode\n");
 		return false;
 	}
 
 	// Lookup all relevant capability
-	lookup_strings(strings, strings_table, input_seq_indices, TII_COUNT,
-				   inputs);
-	lookup_strings(strings, strings_table, output_seq_indices, TIO_COUNT,
-				   outputs);
-	lookup_strings(strings, strings_table, special_seq_indices, TIS_COUNT,
-				   specials);
+	lookup_strings(strings, strings_len, strings_table, strings_table_len,
+				   input_seq_indices, TII_COUNT, inputs);
+	lookup_strings(strings, strings_len, strings_table, strings_table_len,
+				   output_seq_indices, TIO_COUNT, outputs);
+	lookup_strings(strings, strings_len, strings_table, strings_table_len,
+				   special_seq_indices, TIS_COUNT, specials);
 
 #if CUSTOM_ESCAPES == 1
-	lookup_strings(strings, strings_table, custom_seq_indices, TIC_COUNT,
-				   customs);
+	lookup_strings(strings, strings_len, strings_table, strings_table_len,
+				   custom_seq_indices, TIC_COUNT, customs);
 #endif // CUSTOM_ESCAPES
 
 	return true;
@@ -361,21 +376,36 @@ static bool parse(FILE *terminfo) {
  * @brief Lookup requested strings in the terminfo data.
  *
  * @param[in] strings - terminfo file strings section.
+ * @param[in] strings_len - Length of 'strings'.
  * @param[in] strings_table - terminfo file strings table.
+ * @param[in] strings_table_len - Length of 'strings_table'.
  * @param[in] indices - Requested string indices.
  * @param[in] length - Length of 'indices'.
  * @param[out] buf - Looked up data will be placed here.
  */
 static void lookup_strings(const int16_t *strings,
+						   uint32_t strings_len,
 						   const char *strings_table,
+						   uint32_t strings_table_len,
 						   const uint32_t *indices,
 						   uint32_t length,
 						   char **buf) {
 	for (uint32_t i = 0; i < length; i++) {
+		// Safely extract index from 'strings'
+		if (indices[i] >= strings_len) {
+			buf[i] = NULL;
+			continue;
+		}
 		int16_t offset = strings[indices[i]];
-		const char *sequence = (offset < 0) ? NULL : (strings_table + offset);
 
-		if (sequence == NULL || strlen(sequence) == 0) {
+		// Safely extract value from 'strings_table'
+		if (offset < 0 || (uint32_t)offset >= strings_table_len) {
+			buf[i] = NULL;
+			continue;
+		}
+		const char *sequence = strings_table + offset;
+
+		if (strlen(sequence) == 0) {
 			buf[i] = NULL;
 		} else {
 			buf[i] = strdup(sequence);
