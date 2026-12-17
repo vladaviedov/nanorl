@@ -210,8 +210,8 @@ const char *nrl_lookup_special(terminfo_special id) {
 }
 
 bool nrl_term_is_smart(void) {
-	return outputs[TII_KEY_LEFT] != NULL && outputs[TII_KEY_RIGHT] != NULL
-		   && outputs[TIS_CURSOR_ADDRESS] != NULL;
+	return specials[TIS_CURSOR_ADDRESS] && specials[TIS_USER6]
+		   && specials[TIS_USER7];
 }
 
 /** Static */
