@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.5
+
+**Bug fixes**:
+
+- Make smart terminal check checks the correct array
+- Fix division by zero errors when kernel's window size is empty
+- Fix invalid copy at the edge of the read buffer
+- Fix character duplication on dumb terminals
+- Fix segfaults when reading from short terminfo entries
+- Explicitly set `VMIN` and `VTIME` on initialization
+- Add CPR buffer timeout
+- Clear buffers first during deinit (currently still insecure)
+
 ## 2.0.4
 
 **Bug fixes**:
