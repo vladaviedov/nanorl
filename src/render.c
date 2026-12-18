@@ -72,6 +72,7 @@ void nrl_render_init(nrl_echo_mode mode, int echo_file) {
 		if (!query_cursor(&cursor_pos) || !query_size(&term_size)) {
 			fprintf(stderr, "[nanorl] warning: terminal did not respond to "
 							"CPR. downgrading to dumb...\n");
+			term_smart = false;
 		}
 	}
 }

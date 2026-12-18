@@ -6,19 +6,17 @@
  * @license LGPLv3.0
  * @brief Input and output processing.
  */
-#include <sys/poll.h>
 #define _POSIX_C_SOURCE 200809L
-#include "io.h"
-
 #include <assert.h>
+#include <poll.h>
 #include <stdint.h>
 #include <string.h>
 #include <unistd.h>
-#include <poll.h>
 
 #include <c-utils/uchar.h>
 
 #include "dfa.h"
+#include "io.h"
 #include "terminfo.h"
 
 #define IO_BUF_SIZE 4096
