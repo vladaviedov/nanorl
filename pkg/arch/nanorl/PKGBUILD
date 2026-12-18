@@ -1,7 +1,7 @@
 # This PKGBUILD is not published to the AUR
 # Maintainer: Vladyslav Aviedov <vladaviedov at protonmail dot com>
 pkgname=nanorl
-pkgver=2.0.4
+pkgver=2.0.5
 pkgrel=1
 pkgdesc="POSIX line editing library"
 arch=('x86_64')
@@ -11,7 +11,7 @@ depends=()
 makedepends=('git')
 source=("${pkgname}::git+https://github.com/vladaviedov/nanorl.git#tag=${pkgver}"
 	"c-utils::git+https://github.com/vladaviedov/c-utils.git")
-sha256sums=('3668a08d7935020cd61e47659be54153330fda4d39c2ae7acaa453800a926956'
+sha256sums=('1e14cc6ab47bf74dcd7743052ea2ff86621af98986e40756fabad16ceb2278d8'
             'SKIP')
 
 prepare() {
