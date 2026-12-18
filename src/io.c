@@ -6,14 +6,15 @@
  * @license LGPLv3.0
  * @brief Input and output processing.
  */
+#include <sys/poll.h>
 #define _POSIX_C_SOURCE 200809L
 #include "io.h"
 
 #include <assert.h>
 #include <stdint.h>
 #include <string.h>
-#include <sys/select.h>
 #include <unistd.h>
+#include <poll.h>
 
 #include <c-utils/uchar.h>
 
@@ -99,24 +100,18 @@ input_type nrl_io_read(input_buf *buffer) {
 ssize_t nrl_io_raw_read(char *buffer, uint32_t buf_size, uint32_t timeout_ms) {
 	assert(read_file != -1);
 	assert(buf_size > 0);
-	assert(timeout_ms < 1000);
 
-	// Set up select fd set
-	fd_set rd;
-	FD_ZERO(&rd);
-	FD_SET(read_file, &rd);
+	// Setup poll
+	struct pollfd rd;
+	rd.fd = read_file;
+	rd.events = POLLIN;
+	rd.revents = 0;
 
-	// Set up timeout
-	struct timeval timeout = {
-		.tv_sec = 0,
-		.tv_usec = timeout_ms * 1000,
-	};
-
-	int32_t res = select(read_file + 1, &rd, NULL, NULL, &timeout);
+	int32_t res = poll(&rd, 1, timeout_ms);
 
 	// Error
 	if (res < 0) {
-		// Force a crash next read
+		// Force an exit next read
 		rd_buf[0] = CHAR_EOT;
 		rd_count = 1;
 		rd_used = 0;
