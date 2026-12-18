@@ -11,6 +11,8 @@
 - Fix segfaults when reading from short terminfo entries
 - Explicitly set `VMIN` and `VTIME` on initialization
 - Add CPR buffer timeout
+- Fix potential CPR buffer overflow
+- Downgrade to dumb mode on failed CPR
 - Clear buffers first during deinit (currently still insecure)
 
 ## 2.0.4
