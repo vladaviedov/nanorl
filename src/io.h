@@ -98,9 +98,10 @@ input_type nrl_io_read(input_buf *buffer);
  *
  * @param[out] buffer - Data buffer.
  * @param[in] buf_size - Data buffer size.
+ * @param[in] timeout_ms - Read timeout in milliseconds.
  * @return Bytes read.
  */
-ssize_t nrl_io_raw_read(char *buffer, uint32_t buf_size);
+ssize_t nrl_io_raw_read(char *buffer, uint32_t buf_size, uint32_t timeout_ms);
 
 /**
  * @brief Check if the input is a C0 code and if so, populate buffer with a

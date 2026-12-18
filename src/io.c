@@ -10,6 +10,7 @@
 #include "io.h"
 
 #include <assert.h>
+#include <poll.h>
 #include <stdint.h>
 #include <string.h>
 #include <unistd.h>
@@ -95,9 +96,32 @@ input_type nrl_io_read(input_buf *buffer) {
 	return INPUT_TEXT;
 }
 
-ssize_t nrl_io_raw_read(char *buffer, uint32_t buf_size) {
+ssize_t nrl_io_raw_read(char *buffer, uint32_t buf_size, uint32_t timeout_ms) {
 	assert(read_file != -1);
 	assert(buf_size > 0);
+
+	// Setup poll
+	struct pollfd rd;
+	rd.fd = read_file;
+	rd.events = POLLIN;
+	rd.revents = 0;
+
+	int32_t res = poll(&rd, 1, timeout_ms);
+
+	// Error
+	if (res < 0) {
+		// Force an exit next read
+		rd_buf[0] = CHAR_EOT;
+		rd_count = 1;
+		rd_used = 0;
+		rd_pending = 0;
+		return -1;
+	}
+
+	// Normal timeout
+	if (res == 0) {
+		return -1;
+	}
 
 	return read(read_file, buffer, buf_size);
 }
@@ -202,7 +226,7 @@ static char next_char(void) {
 	// End of buffer reached, but DFA parse is in progress
 	// Assume that the sequence size is negligible relative to the buffer size
 	if (rd_used + rd_pending == rd_count) {
-		memmove(rd_buf, rd_buf + rd_count, rd_pending);
+		memmove(rd_buf, rd_buf + rd_used, rd_pending);
 
 		rd_count = rd_pending;
 		rd_used = 0;

@@ -255,6 +255,8 @@ static bool init(const nrl_config *config) {
 
 		struct termios new_attrs = old_attrs;
 		new_attrs.c_lflag &= ~(ICANON | ECHO);
+		new_attrs.c_cc[VMIN] = 1;
+		new_attrs.c_cc[VTIME] = 0;
 		if (tcsetattr(config->read_file, TCSAFLUSH, &new_attrs) < 0) {
 			return false;
 		}
@@ -317,7 +319,8 @@ static bool init(const nrl_config *config) {
 	// over the control of the terminal fully to the renderer. Other parts of
 	// the code MUST NOT directly write to to echo file from this point onwards
 	// until deinit.
-	return nrl_render_init(config->echo_mode, config->echo_file);
+	nrl_render_init(config->echo_mode, config->echo_file);
+	return true;
 }
 
 /**
@@ -328,6 +331,11 @@ static bool init(const nrl_config *config) {
  *         false - Teardown failed.
  */
 static bool deinit(const nrl_config *config) {
+	// Delete secure data remains
+	if (config->echo_mode != NRL_ECHO_ON) {
+		nrl_io_wipe_buffers();
+	}
+
 #if CUSTOM_ESCAPES == 1
 	nrl_manip_clear_custom_table();
 #endif // CUSTOM_ESCAPES
@@ -351,11 +359,6 @@ static bool deinit(const nrl_config *config) {
 		return false;
 	}
 #endif // defined(SIGWINCH)
-
-	// Delete secure data remains
-	if (config->echo_mode != NRL_ECHO_ON) {
-		nrl_io_wipe_buffers();
-	}
 
 	nrl_io_echo_state(true);
 	if (!nrl_io_write("\n", 1)) {

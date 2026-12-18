@@ -12,12 +12,14 @@
 #include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 
 #include <c-utils/uchar.h>
 #include <c-utils/ucwidth.h>
+#include <c-utils/ustring.h>
 
 #include "format.h"
 #include "io.h"
@@ -26,6 +28,7 @@
 #include "terminfo.h"
 
 #define CPR_RES_BUF_SIZE 512
+#define CPR_TIMEOUT 300
 
 typedef struct {
 	uint32_t row;
@@ -58,7 +61,7 @@ static bool query_cursor(pos_2d *buf);
 static bool move_cursor_2d(pos_2d location);
 static void handle_scroll(void);
 
-bool nrl_render_init(nrl_echo_mode mode, int echo_file) {
+void nrl_render_init(nrl_echo_mode mode, int echo_file) {
 	echo_mode = mode;
 	last_rendered_width = 0;
 	term_smart = nrl_term_is_smart();
@@ -67,11 +70,11 @@ bool nrl_render_init(nrl_echo_mode mode, int echo_file) {
 	// Figure out start cursor position & terminal size
 	if (term_smart && echo_mode != NRL_ECHO_OFF) {
 		if (!query_cursor(&cursor_pos) || !query_size(&term_size)) {
-			return false;
+			fprintf(stderr, "[nanorl] warning: terminal did not respond to "
+							"CPR. downgrading to dumb...\n");
+			term_smart = false;
 		}
 	}
-
-	return true;
 }
 
 void nrl_render_notify_resize(void) {
@@ -134,8 +137,16 @@ void nrl_render_sync_cursors(line_data *line) {
 static void redraw_normal(line_data *line) {
 	if (!term_smart) {
 		// On dumb terminals, only echo the unprinted chars
-		char *data = utf8_encode(line->buffer.data + line->render_cursor);
+		// Compute amount to advance
+		const uchar *data_buf = line->buffer.data;
+		const uchar *new_uchars = data_buf + line->render_cursor;
+		line->render_cursor += ustrlen(new_uchars);
+
+		// Print UTF-8
+		char *data = utf8_encode(new_uchars);
 		nrl_io_write(data, strlen(data));
+		free(data);
+
 		return;
 	}
 
@@ -176,8 +187,11 @@ static void redraw_normal(line_data *line) {
 static void redraw_obscured(line_data *line) {
 	if (!term_smart) {
 		// On dumb terminals, just add the new characters
-		for (uint32_t i = 0; i < line->buffer.count - 1 - line->render_cursor;
-			 i++) {
+		const uchar *data_buf = line->buffer.data;
+		uint32_t new_len = ustrlen(data_buf + line->render_cursor);
+		line->render_cursor += new_len;
+
+		for (uint32_t i = 0; i < new_len; i++) {
 			nrl_io_write("*", 1);
 		}
 		return;
@@ -297,16 +311,24 @@ static bool query_size(pos_2d *buf) {
 	if (ioctl(echo_fd, TIOCGWINSZ, &size) == 0) {
 		buf->row = size.ws_row;
 		buf->col = size.ws_col;
-		return true;
+
+		// Not guaranteed to return any dimensions
+		if (buf->row != 0 && buf->col != 0) {
+			return true;
+		}
 	}
 #elif defined(TIOCGSIZE)
 	// Old API
 	struct ttysize size;
 
-	if (ioctl(config->echo_file, TIOCGSIZE, &size) == 0) {
-		*rows = size.ts_row;
-		*cols = size.ts_col;
-		return true;
+	if (ioctl(echo_fd, TIOCGSIZE, &size) == 0) {
+		buf->row = size.ts_row;
+		buf->col = size.ts_col;
+
+		// Not guaranteed to return any dimensions
+		if (buf->row != 0 && buf->col != 0) {
+			return true;
+		}
 	}
 #endif
 
@@ -363,15 +385,18 @@ static bool query_cursor(pos_2d *buf) {
 	char res_buf[CPR_RES_BUF_SIZE];
 	uint32_t res_size = 0;
 	do {
-		ssize_t read_size
-			= nrl_io_raw_read(res_buf + res_size, CPR_RES_BUF_SIZE);
-		if (read_size < 0) {
+		if (res_size >= CPR_RES_BUF_SIZE - 1) {
 			return false;
 		}
 
-		res_size += read_size;
+		ssize_t read_size = nrl_io_raw_read(
+			res_buf + res_size, CPR_RES_BUF_SIZE - 1 - res_size, CPR_TIMEOUT);
+		if (read_size <= 0) {
+			return false;
+		}
+
+		res_size += (uint32_t)read_size;
 	} while (res_buf[res_size - 1] != last_char);
-	assert(res_size != CPR_RES_BUF_SIZE);
 	res_buf[res_size] = '\0';
 
 	// Parse CPR response
