@@ -389,8 +389,8 @@ static bool query_cursor(pos_2d *buf) {
 			return false;
 		}
 
-		ssize_t read_size = nrl_io_raw_read(res_buf + res_size,
-											CPR_RES_BUF_SIZE - 1, CPR_TIMEOUT);
+		ssize_t read_size = nrl_io_raw_read(
+			res_buf + res_size, CPR_RES_BUF_SIZE - 1 - res_size, CPR_TIMEOUT);
 		if (read_size <= 0) {
 			return false;
 		}
