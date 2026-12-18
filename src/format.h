@@ -1,7 +1,7 @@
 /**
  * @file format.h
  * @author Vladyslav Aviedov <vladaviedov at protonmail dot com>
- * @version 2.0.4
+ * @version 2.0.5
  * @date 2026
  * @license LGPLv3.0
  * @brief Terminfo parameterized string formatting.
