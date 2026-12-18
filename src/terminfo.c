@@ -326,6 +326,11 @@ static bool parse(FILE *terminfo) {
 		return false;
 	}
 
+	// Completely missing strings section
+	if (header[4] == 0 || header[5] == 0) {
+		return false;
+	}
+
 	uint32_t string_start = header[1] + header[2];
 	// Extra padding byte
 	if (string_start & 1) {
